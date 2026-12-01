@@ -73,6 +73,8 @@
 npm install
 TEACHER_PASSWORD=선생님비번 npm start   # http://localhost:3000
 ```
+주소: https://crownquest-7wdy.onrender.com (교사: ?teacher, TV: ?tv=반)
+
 Render: 저장소 연결 → `render.yaml` 사용(또는 Build `npm install`, Start `npm start`) → 환경 변수 `TEACHER_PASSWORD` 설정.
 
 ## 파일
