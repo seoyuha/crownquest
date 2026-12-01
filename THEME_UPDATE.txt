@@ -1,0 +1,4 @@
+Charcoal/brass UI theme update
+Changed public/index.html, public/teacher.js, public/app.js only.
+Recolored legacy CSS, canvas labels, and title fallback. Existing image assets, gameplay, server, audio and questions retained.
+Browser rendering and multiplayer not tested.
