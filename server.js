@@ -212,6 +212,32 @@ function forcePlace(R, n) {
   teamToast(R, dest, '🙌 ' + accountName(R.cls, n) + ' 친구가 팀에 들어왔어요!', 'good');
   return dest;
 }
+// 교사 [팀 없애기]: 그 팀을 지우고 사람은 다른 팀으로 옮김
+function deleteTeam(R, id) {
+  const T = R.teams.find(t => t.id === id);
+  if (!T) return { err: '팀을 찾지 못했어요.' };
+  const others = R.teams.filter(t => t !== T);
+  if (!others.length) return { err: '마지막 남은 팀은 없앨 수 없어요. 다른 팀이 있을 때 없애 주세요.' };
+  const hs = humansOf(T);
+  const live = R.status === 'playing' || R.status === 'paused';
+  const dests = live ? others.filter(t => t.S && t.phase !== 'done') : others;
+  if (!dests.length) return { err: '옮겨 갈 진행 중인 팀이 없어요.' };
+  const room = dests.reduce((a, t) => a + Math.max(0, 8 - humansOf(t).length), 0);
+  if (room < hs.length) return { err: '다른 팀에 자리가 모자라요(한 팀 8명까지). 학생 칸의 팀 선택으로 몇 명을 먼저 옮겨 주세요.' };
+  R.teams = others;
+  hs.forEach(n => delete R.teamOf[n]);
+  if (live) hs.forEach(n => forcePlace(R, n));
+  else {
+    hs.forEach(n => {
+      const dest = R.teams.slice().sort((a, b) => humansOf(a).length - humansOf(b).length)[0];
+      dest.members.push(n); R.teamOf[n] = dest.id;
+    });
+    R.manual = true; fillAI(R);
+    hs.forEach(n => tellTeam(R, n));
+  }
+  hs.forEach(n => personal(R, n, 'toast', { text: '🏠 선생님이 ' + T.name + ' 팀을 없앴어요. 새 팀으로 옮겼어요.', kind: 'teacher' }));
+  return { ok: true, moved: hs.length };
+}
 // 정한 시간 동안 새 팀 인원이 안 모이면 강제 배정
 function lateFallback(R) {
   if (R.status !== 'playing' || !R.waiting.length || !(R.settings.lateWait > 0)) return;
@@ -1019,6 +1045,7 @@ io.on('connection', sock => {
       if (R.status !== 'playing' && R.status !== 'paused' && !R.manual) rebalance(R).forEach(m => tellTeam(R, m));
     }
     else if (c === 'unkick') { R.kicked.delete(+d.num); }
+    else if (c === 'delTeam') { const r = deleteTeam(R, +d.team); if (r.err) return reply(r); teacherPush(R); return reply(r); }
     else if (c === 'assignNow') { const k = assignNow(R); teacherPush(R); return reply({ ok: true, count: k }); }
     else if (c === 'start') { startGame(R); }
     else if (c === 'pause') { if (R.status === 'playing') { R.status = 'paused'; io.to('c:' + R.cls).emit('room', roomPub(R)); } }

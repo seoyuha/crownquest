@@ -245,11 +245,13 @@
         <div class="bar"><i style="width:${pct}%"></i></div>
         <div class="meta">${(T.results || []).map(r => (r.success ? '✅' : '⏰')).join(' ')}</div>
         <div class="acts"><button class="btn sm blue" data-watch="${T.id}">👁 관전</button><button class="btn sm" data-tre="${T.id}">↺ 다시</button><button class="btn sm" data-tnx="${T.id}">⏭ 다음</button>
+        <button class="btn sm red" data-tdel="${T.id}" data-tnm="${esc(T.name)}" title="팀 없애기">🗑 팀 없애기</button>
         <select data-goto="${T.id}"><option value="">스테이지 이동…</option>${(T.total ? listFor() : []).map(id => `<option value="${id}">${esc(stageName(id))}</option>`).join('')}</select></div></div>`;
     }).join('') || '<div class="box muted">[자동 팀 편성]을 누르면 접속한 학생을 팀으로 나눠요. 학생 칸의 팀 선택으로 직접 옮길 수도 있어요.</div>';
     $$('[data-watch]').forEach(b => b.onclick = () => openWatch(+b.dataset.watch));
     $$('[data-tre]').forEach(b => b.onclick = () => cmd('restart', { team: +b.dataset.tre }));
     $$('[data-tnx]').forEach(b => b.onclick = () => cmd('next', { team: +b.dataset.tnx }));
+    $$('[data-tdel]').forEach(b => b.onclick = () => { if (confirm(b.dataset.tdel + '팀(' + b.dataset.tnm + ')을 없앨까요?\n이 팀 학생들은 다른 팀으로 옮겨요(게임 중이면 AI 자리부터, 없으면 사람이 적은 팀으로).')) cmd('delTeam', { team: +b.dataset.tdel }, r => { if (r && r.err) alert(r.err); }); });
     $$('[data-goto]').forEach(s => s.onchange = () => { if (s.value) cmd('goto', { team: +s.dataset.goto, stage: s.value }); });
   }
   function listFor() {
