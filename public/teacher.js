@@ -44,6 +44,11 @@
   .stu{background:#12191d;border:2px solid #655137;border-radius:6px;padding:4px 6px;font-size:13px;display:flex;flex-direction:column;gap:3px}
   .stu .nm{display:flex;align-items:center;gap:5px}
   .dot{width:9px;height:9px;border-radius:50%;background:#555;display:inline-block}.dot.on{background:#58f08a}
+  .stu .kick{margin-left:auto;background:#5a2020;color:#ffd7d7;border:1px solid #a04444;border-radius:4px;width:24px;height:22px;line-height:18px;font-size:12px;cursor:pointer;padding:0}
+  .stu .kick:hover{background:#8a2a2a}
+  .stu.wait{border-color:#3cc4b0}
+  .stu .wtag{font-size:11px;color:#3cc4b0}
+  .kk{display:inline-flex;align-items:center;gap:4px;margin:2px 6px 2px 0}
   .stu select{background:#1c2328;color:#fff;border:1px solid #96703b;border-radius:4px;height:26px;font-size:12px}
   .teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-top:10px}
   .tcard{background:#12191d;border:2px solid #96703b;border-radius:8px;padding:8px 10px}
@@ -160,6 +165,9 @@
             <div class="modes"><button class="imgbtn" data-mode="regular" title="정규 협동 탐험"><img src="img/g/ui_regular_mode.png" alt="정규 협동 탐험"></button><button class="imgbtn" data-mode="quick" title="빠른 총복습"><img src="img/g/ui_quick_mode.png" alt="빠른 총복습"></button></div>
             <div class="muted" style="font-size:12px;margin:-2px 0 6px" id="modeHelp"></div>
             <div class="set" id="unitRow"><span>단원</span><div class="units" id="unitBox"></div></div>
+            <div class="set"><span>들어오면 자동으로 팀 배정</span><input type="checkbox" id="sJoin"></div>
+            <div class="set"><span>게임 중 늦게 온 친구: 몇 명 모이면 새 팀</span><select id="sLate">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}">${n}명</option>`).join('')}</select></div>
+            <div class="set"><span>오래 기다리면 AI 자리에 넣기</span><select id="sWait">${[[0, '안 함'], [30, '30초 뒤'], [60, '1분 뒤'], [120, '2분 뒤']].map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></div>
             <div class="set"><span>자동 팀: 5~6명, 모자라면 🤖 AI 친구</span><input type="checkbox" id="sAI"></div>
             <div class="set"><span>스테이지마다 힌트</span><select id="sHint">${[0, 1, 2, 3, 4, 5].map(n => `<option>${n}</option>`).join('')}</select></div>
             <div class="set"><span>열쇠 조건(1인 정답 수)</span><select id="sKey">${[1, 2, 3].map(n => `<option>${n}</option>`).join('')}</select></div>
@@ -184,11 +192,11 @@
               <button class="imgbtn" id="cEnd" title="게임 종료"><img src="img/g/ui_game_end.png" alt="게임 종료"></button>
               <button class="btn steel" id="cLobby">대기실로</button>
             </div>
-            <div class="muted" style="font-size:12px;margin-top:8px;line-height:1.5">학생은 첫 화면 → 학생 입장 → 반 → 별명으로 들어와요. 같은 별명을 쓰면 기록이 이어져요.<br>자동 팀 편성은 5~6명씩 나누고, 5명이 안 되는 팀은 AI 친구가 채워요(AI는 발판·무거운 상자·색깔 문을 도와주고 자기 몫 문제를 풀어요).<br>문제: <b id="qbSt"></b> <button class="btn sm" id="qbRe" style="min-height:30px">문제 은행 다시 불러오기</button><br>저장: ${OV.firebase ? 'Firebase(서버를 다시 켜도 남아요)' : '서버 파일 — 무료 서버가 다시 시작되면 지워질 수 있으니 [학습 기록]에서 가끔 백업을 내려받아 주세요.'}</div>
+            <div class="muted" style="font-size:12px;margin-top:8px;line-height:1.5">학생은 첫 화면 → 학생 입장 → 반 → 별명으로 들어와요. 같은 별명을 쓰면 기록이 이어져요.<br>학생이 들어오면 자동으로 5~6명 팀에 들어가요. [팀 편성]을 누르면 처음부터 새로 섞어요. 학생 칸의 팀 선택으로 직접 옮기고, ✕로 내보낼 수 있어요.<br>게임 중에 늦게 온 학생은 정해 둔 수만큼 모이면 새 팀으로 출발해요.<br>자동 팀 편성은 5~6명씩 나누고, 5명이 안 되는 팀은 AI 친구가 채워요(AI는 발판·무거운 상자·색깔 문을 도와주고 자기 몫 문제를 풀어요).<br>문제: <b id="qbSt"></b> <button class="btn sm" id="qbRe" style="min-height:30px">문제 은행 다시 불러오기</button><br>저장: ${OV.firebase ? 'Firebase(서버를 다시 켜도 남아요)' : '서버 파일 — 무료 서버가 다시 시작되면 지워질 수 있으니 [학습 기록]에서 가끔 백업을 내려받아 주세요.'}</div>
           </div>
         </div>
         <div>
-          <div class="box"><h3>🧒 접속한 학생 <span id="onCnt" class="muted" style="font-size:13px"></span></h3><div class="studs" id="studs"></div></div>
+          <div class="box"><h3>🧒 접속한 학생 <span id="onCnt" class="muted" style="font-size:13px"></span></h3><div class="studs" id="studs"></div><div id="kickedBox" class="muted" style="font-size:12px;margin-top:6px"></div></div>
           <div class="teams" id="teams"></div>
         </div></div>`;
       bindSettings();
@@ -205,19 +213,23 @@
       $$('#unitBox input').forEach(i => i.onchange = () => { const u = $$('#unitBox input').filter(x => x.checked).map(x => +x.value); if (!u.length) { i.checked = true; return; } cmd('settings', { settings: { units: u } }); });
     }
     if (document.activeElement && document.activeElement.tagName !== 'SELECT') {
-      $('#sHint').value = S.hints; $('#sKey').value = S.keyPer; $('#sTime').value = S.timeScale;
+      $('#sHint').value = S.hints; $('#sKey').value = S.keyPer; $('#sTime').value = S.timeScale; $('#sLate').value = S.lateMin || 3; $('#sWait').value = S.lateWait != null ? S.lateWait : 60;
     }
-    $('#sAI').checked = S.aiFill !== false; $('#sAdv').checked = !!S.quickAdvance; $('#sLim').checked = !!S.regularLimit; $('#sSig').checked = S.signals !== false; $('#sDark').checked = S.dark !== false;
+    $('#sJoin').checked = S.autoJoin !== false; $('#sAI').checked = S.aiFill !== false; $('#sAdv').checked = !!S.quickAdvance; $('#sLim').checked = !!S.regularLimit; $('#sSig').checked = S.signals !== false; $('#sDark').checked = S.dark !== false;
     $('#cPause').innerHTML = OV.status === 'paused' ? '<span class="btn green" style="width:100%">▶ 계속</span>' : '<img src="img/g/ui_pause.png" alt="일시정지">';
     const qb = OV.qbank || {}; const qe = $('#qbSt');
     if (qe) qe.textContent = ({ online: '✅ 공통 문제 은행', cache: '⚠️ 문제 은행 저장본', seed: '⚠️ 문제 은행 기본본(연결 안 됨)', builtin: '⚠️ 게임 내장 문제' }[qb.source] || '-') + (qb.at ? ' · ' + new Date(qb.at).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : '');
     // 학생
     const teamIds = OV.teams.map(t => t.id);
     const maxT = Math.max(8, ...teamIds);
-    $('#onCnt').textContent = '(' + OV.online.filter(s => s.conn).length + '명 접속' + (OV.ai ? ' · AI 친구 ' + OV.ai + '명' : '') + ')';
-    $('#studs').innerHTML = OV.online.map(s => `<div class="stu"><div class="nm"><span class="dot ${s.conn ? 'on' : ''}"></span><b>${esc(s.name)}</b></div>
-      <select data-move="${s.num}"><option value="0">팀 없음</option>${Array.from({ length: maxT }, (_, i) => i + 1).map(i => `<option value="${i}" ${s.team === i ? 'selected' : ''}>${i}팀</option>`).join('')}</select></div>`).join('') || '<div class="muted">아직 들어온 학생이 없어요.</div>';
-    $$('[data-move]').forEach(sel => sel.onchange = () => cmd('move', { num: +sel.dataset.move, team: +sel.value }));
+    const wt = OV.waiting || { count: 0, need: 3 };
+    $('#onCnt').textContent = '(' + OV.online.filter(s => s.conn).length + '명 접속' + (OV.ai ? ' · AI 친구 ' + OV.ai + '명' : '') + (wt.count ? ' · ⏳ 새 팀 대기 ' + wt.count + '/' + wt.need : '') + ')';
+    $('#studs').innerHTML = OV.online.map(s => `<div class="stu${s.wait ? ' wait' : ''}"><div class="nm"><span class="dot ${s.conn ? 'on' : ''}"></span><b>${esc(s.name)}</b>${s.wait ? '<span class="wtag">⏳대기</span>' : ''}<button class="kick" data-kick="${s.num}" data-nm="${esc(s.name)}" title="내보내기">✕</button></div>
+      <select data-move="${s.num}"><option value="0">팀 없음</option>${Array.from({ length: maxT }, (_, i) => i + 1).map(i => `<option value="${i}" ${s.team === i ? 'selected' : ''}>${i}팀${OV.teams.some(t => t.id === i) ? '' : ' (새 팀)'}</option>`).join('')}</select></div>`).join('') || '<div class="muted">아직 들어온 학생이 없어요.</div>';
+    $$('[data-move]').forEach(sel => sel.onchange = () => cmd('move', { num: +sel.dataset.move, team: +sel.value }, r => { if (r && r.err) alert(r.err); }));
+    $$('[data-kick]').forEach(b => b.onclick = () => { if (confirm('"' + b.dataset.nm + '" 학생을 내보낼까요?\n같은 별명으로는 다시 들어올 수 없어요(아래 [다시 허용]으로 풀 수 있어요).')) cmd('kick', { num: +b.dataset.kick }, r => { if (r && r.err) alert(r.err); }); });
+    const kb = $('#kickedBox');
+    if (kb) { kb.innerHTML = (OV.kicked || []).length ? '🚫 내보낸 별명: ' + OV.kicked.map(k => `<span class="kk">${esc(k.name)} <button class="btn sm" data-unkick="${k.num}">다시 허용</button></span>`).join(' ') : ''; $$('[data-unkick]').forEach(b => b.onclick = () => cmd('unkick', { num: +b.dataset.unkick })); }
     // 팀 카드
     $('#teams').innerHTML = OV.teams.map(T => {
       const mem = T.members.map(n => { const ai = n >= 9000; const s = OV.online.find(x => x.num === n); return `<span class="${ai || (s && s.conn) ? '' : 'off'}">${esc((T.names || {})[n] || '')} (${(T.q || {})[n] || 0})</span>`; }).join('');
@@ -247,6 +259,9 @@
   function bindSettings() {
     $$('[data-mode]').forEach(b => b.onclick = () => cmd('mode', { mode: b.dataset.mode }));
     $('#sAI').onchange = e => cmd('settings', { settings: { aiFill: e.target.checked } });
+    $('#sJoin').onchange = e => cmd('settings', { settings: { autoJoin: e.target.checked } });
+    $('#sLate').onchange = e => cmd('settings', { settings: { lateMin: +e.target.value } });
+    $('#sWait').onchange = e => cmd('settings', { settings: { lateWait: +e.target.value } });
     $('#sHint').onchange = e => cmd('settings', { settings: { hints: +e.target.value } });
     $('#sKey').onchange = e => cmd('settings', { settings: { keyPer: +e.target.value } });
     $('#sTime').onchange = e => cmd('settings', { settings: { timeScale: +e.target.value } });

@@ -281,6 +281,12 @@
   }
   socket.on('connect', () => { if (ST.token && !IS_TEACHER && !IS_TV && ST.joinedOnce) joinGame(); });
   socket.on('team', t => { $('#lbTeam').textContent = '👑 ' + t.name + ' 팀'; $('#lbMsg').textContent = '팀이 정해졌어요! 선생님이 시작하면 출발해요.'; });
+  socket.on('wait', w => {
+    $('#lbTeam').textContent = w.manual ? '' : '⏳ 새 팀 기다리는 중';
+    $('#lbMsg').textContent = w.manual ? '선생님이 팀을 정해 줄 거예요. 잠깐만 기다려요!'
+      : '늦게 온 친구가 ' + w.need + '명 모이면 새 팀으로 출발해요! (지금 ' + w.count + '명) 선생님이 바로 팀에 넣어 줄 수도 있어요.';
+    if (GAME.active) { GAME.active = false; show('lobby'); }
+  });
   socket.on('kicked', m => { alert(m); localStorage.removeItem('cq_token'); location.href = location.pathname; });
   socket.on('room', onRoom);
   function onRoom(rm) {
