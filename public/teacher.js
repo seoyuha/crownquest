@@ -167,7 +167,7 @@
             <div class="set" id="unitRow"><span>단원</span><div class="units" id="unitBox"></div></div>
             <div class="set"><span>들어오면 자동으로 팀 배정</span><input type="checkbox" id="sJoin"></div>
             <div class="set"><span>게임 중 늦게 온 친구: 몇 명 모이면 새 팀</span><select id="sLate">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}">${n}명</option>`).join('')}</select></div>
-            <div class="set"><span>오래 기다리면 AI 자리에 넣기</span><select id="sWait">${[[0, '안 함'], [30, '30초 뒤'], [60, '1분 뒤'], [120, '2분 뒤']].map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></div>
+            <div class="set"><span>인원이 안 모이면 강제 배정</span><select id="sWait">${[[0, '안 함'], [10, '10초 뒤'], [30, '30초 뒤'], [60, '1분 뒤']].map(([v, t]) => `<option value="${v}">${t}</option>`).join('')}</select></div>
             <div class="set"><span>자동 팀: 5~6명, 모자라면 🤖 AI 친구</span><input type="checkbox" id="sAI"></div>
             <div class="set"><span>스테이지마다 힌트</span><select id="sHint">${[0, 1, 2, 3, 4, 5].map(n => `<option>${n}</option>`).join('')}</select></div>
             <div class="set"><span>열쇠 조건(1인 정답 수)</span><select id="sKey">${[1, 2, 3].map(n => `<option>${n}</option>`).join('')}</select></div>
@@ -192,11 +192,11 @@
               <button class="imgbtn" id="cEnd" title="게임 종료"><img src="img/g/ui_game_end.png" alt="게임 종료"></button>
               <button class="btn steel" id="cLobby">대기실로</button>
             </div>
-            <div class="muted" style="font-size:12px;margin-top:8px;line-height:1.5">학생은 첫 화면 → 학생 입장 → 반 → 별명으로 들어와요. 같은 별명을 쓰면 기록이 이어져요.<br>학생이 들어오면 자동으로 5~6명 팀에 들어가요. [팀 편성]을 누르면 처음부터 새로 섞어요. 학생 칸의 팀 선택으로 직접 옮기고, ✕로 내보낼 수 있어요.<br>게임 중에 늦게 온 학생은 정해 둔 수만큼 모이면 새 팀으로 출발해요.<br>자동 팀 편성은 5~6명씩 나누고, 5명이 안 되는 팀은 AI 친구가 채워요(AI는 발판·무거운 상자·색깔 문을 도와주고 자기 몫 문제를 풀어요).<br>문제: <b id="qbSt"></b> <button class="btn sm" id="qbRe" style="min-height:30px">문제 은행 다시 불러오기</button><br>저장: ${OV.firebase ? 'Firebase(서버를 다시 켜도 남아요)' : '서버 파일 — 무료 서버가 다시 시작되면 지워질 수 있으니 [학습 기록]에서 가끔 백업을 내려받아 주세요.'}</div>
+            <div class="muted" style="font-size:12px;margin-top:8px;line-height:1.5">학생은 첫 화면 → 학생 입장 → 반 → 별명으로 들어와요. 같은 별명을 쓰면 기록이 이어져요.<br>학생이 들어오면 자동으로 5~6명 팀에 들어가요. [팀 편성]을 누르면 처음부터 새로 섞어요. 학생 칸의 팀 선택으로 직접 옮기고, ✕로 내보낼 수 있어요.<br>게임 중에 늦게 온 학생은 정해 둔 수만큼 모이면 새 팀으로 출발하고, 정한 시간 안에 안 모이면 AI 자리(없으면 사람이 가장 적은 팀)에 강제 배정돼요. [⚡ 자동 배정]은 팀이 없는 학생을 지금 바로 넣어요.<br>자동 팀 편성은 5~6명씩 나누고, 5명이 안 되는 팀은 AI 친구가 채워요(AI는 발판·무거운 상자·색깔 문을 도와주고 자기 몫 문제를 풀어요).<br>문제: <b id="qbSt"></b> <button class="btn sm" id="qbRe" style="min-height:30px">문제 은행 다시 불러오기</button><br>저장: ${OV.firebase ? 'Firebase(서버를 다시 켜도 남아요)' : '서버 파일 — 무료 서버가 다시 시작되면 지워질 수 있으니 [학습 기록]에서 가끔 백업을 내려받아 주세요.'}</div>
           </div>
         </div>
         <div>
-          <div class="box"><h3>🧒 접속한 학생 <span id="onCnt" class="muted" style="font-size:13px"></span></h3><div class="studs" id="studs"></div><div id="kickedBox" class="muted" style="font-size:12px;margin-top:6px"></div></div>
+          <div class="box"><h3 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">🧒 접속한 학생 <span id="onCnt" class="muted" style="font-size:13px"></span><button class="btn green sm" id="cAssign" style="margin-left:auto">⚡ 자동 배정</button></h3><div class="studs" id="studs"></div><div id="kickedBox" class="muted" style="font-size:12px;margin-top:6px"></div></div>
           <div class="teams" id="teams"></div>
         </div></div>`;
       bindSettings();
@@ -213,7 +213,7 @@
       $$('#unitBox input').forEach(i => i.onchange = () => { const u = $$('#unitBox input').filter(x => x.checked).map(x => +x.value); if (!u.length) { i.checked = true; return; } cmd('settings', { settings: { units: u } }); });
     }
     if (document.activeElement && document.activeElement.tagName !== 'SELECT') {
-      $('#sHint').value = S.hints; $('#sKey').value = S.keyPer; $('#sTime').value = S.timeScale; $('#sLate').value = S.lateMin || 3; $('#sWait').value = S.lateWait != null ? S.lateWait : 60;
+      $('#sHint').value = S.hints; $('#sKey').value = S.keyPer; $('#sTime').value = S.timeScale; $('#sLate').value = S.lateMin || 3; $('#sWait').value = S.lateWait != null ? S.lateWait : 30;
     }
     $('#sJoin').checked = S.autoJoin !== false; $('#sAI').checked = S.aiFill !== false; $('#sAdv').checked = !!S.quickAdvance; $('#sLim').checked = !!S.regularLimit; $('#sSig').checked = S.signals !== false; $('#sDark').checked = S.dark !== false;
     $('#cPause').innerHTML = OV.status === 'paused' ? '<span class="btn green" style="width:100%">▶ 계속</span>' : '<img src="img/g/ui_pause.png" alt="일시정지">';
@@ -259,6 +259,7 @@
   function bindSettings() {
     $$('[data-mode]').forEach(b => b.onclick = () => cmd('mode', { mode: b.dataset.mode }));
     $('#sAI').onchange = e => cmd('settings', { settings: { aiFill: e.target.checked } });
+    $('#cAssign').onclick = () => cmd('assignNow', {}, r => { if (r && r.err) alert(r.err); else if (r && r.count === 0) alert('팀이 없는 학생이 없어요.'); });
     $('#sJoin').onchange = e => cmd('settings', { settings: { autoJoin: e.target.checked } });
     $('#sLate').onchange = e => cmd('settings', { settings: { lateMin: +e.target.value } });
     $('#sWait').onchange = e => cmd('settings', { settings: { lateWait: +e.target.value } });

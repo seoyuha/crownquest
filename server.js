@@ -47,7 +47,7 @@ function teacherOk(t) { const e = teacherTokens.get(t); return !!(e && e > now()
 // ---------------- 반(방) ----------------
 const rooms = {};
 function defaultSettings() {
-  return { aiFill: true, dark: true, units: [7, 8, 9, 10, 11, 12], hints: 3, keyPer: 1, timeScale: 1, quickAdvance: true, regularLimit: false, signals: true, autoJoin: true, lateMin: 3, lateWait: 60 };
+  return { aiFill: true, dark: true, units: [7, 8, 9, 10, 11, 12], hints: 3, keyPer: 1, timeScale: 1, quickAdvance: true, regularLimit: false, signals: true, autoJoin: true, lateMin: 3, lateWait: 30 };
 }
 function room(cls) {
   if (!rooms[cls]) rooms[cls] = { cls, mode: 'regular', status: 'lobby', settings: defaultSettings(), online: new Map(), teams: [], teamOf: {}, startedAt: 0, pausedAt: 0, manual: false, waiting: [], kicked: new Set() };
@@ -202,18 +202,40 @@ function tryLate(R) {
   }
   tellWaiting(R);
 }
-// 오래 기다린 친구는 AI 자리가 있는 팀에 들어감
+// 강제 배정: AI 자리가 있으면 AI와 바꾸고, 없으면 사람이 가장 적은 팀에 넣음
+function forcePlace(R, n) {
+  const live = R.teams.filter(T => T.S && T.phase !== 'done' && humansOf(T).length < 8);
+  if (!live.length) { const T = addTeam(R); placeLive(R, n, T); return T; }
+  const byFew = (a, b) => humansOf(a).length - humansOf(b).length;
+  const dest = live.filter(T => T.members.some(isAI)).sort(byFew)[0] || live.sort(byFew)[0];
+  placeLive(R, n, dest);
+  teamToast(R, dest, '🙌 ' + accountName(R.cls, n) + ' 친구가 팀에 들어왔어요!', 'good');
+  return dest;
+}
+// 정한 시간 동안 새 팀 인원이 안 모이면 강제 배정
 function lateFallback(R) {
   if (R.status !== 'playing' || !R.waiting.length || !(R.settings.lateWait > 0)) return;
   const t = now(); let changed = false;
   R.waiting = R.waiting.filter(e => {
     if (t - e.at < R.settings.lateWait * 1000) return true;
-    const dest = R.teams.filter(T => T.S && (T.phase === 'play' || T.phase === 'result') && T.members.some(isAI) && humansOf(T).length < 6).sort((a, b) => humansOf(a).length - humansOf(b).length)[0];
-    if (!dest) return true;
-    placeLive(R, e.n, dest); teamToast(R, dest, '🙌 ' + accountName(R.cls, e.n) + ' 친구가 팀에 들어왔어요!', 'good'); changed = true;
-    return false;
+    forcePlace(R, e.n); changed = true; return false;
   });
   if (changed) { tellWaiting(R); teacherPush(R); }
+}
+// 교사 [자동 배정] 버튼: 팀이 없는 학생을 지금 바로 배정
+function assignNow(R) {
+  const un = [...R.online.entries()].filter(([n, o]) => o.sid && !R.teamOf[n]).map(([n]) => n);
+  if (R.status === 'playing' || R.status === 'paused') {
+    R.waiting = R.waiting.filter(e => !un.includes(e.n));
+    const need = Math.max(1, R.settings.lateMin || 3);
+    if (un.length >= need) { un.forEach(n => R.waiting.push({ n, at: now() })); tryLate(R); }
+    else un.forEach(n => forcePlace(R, n));
+    tellWaiting(R);
+  } else {
+    if (!R.teams.length || !R.manual) { R.manual = false; un.forEach(n => { if (!R.teams.length) addTeam(R); R.teams.sort((a, b) => humansOf(a).length - humansOf(b).length); R.teams[0].members.push(n); }); rebalance(R); R.teams.forEach(T => humansOf(T).forEach(n => tellTeam(R, n))); }
+    else un.forEach(n => lobbyPlace(R, n));
+  }
+  return un.length;
 }
 function assignOnJoin(R, n) {
   if (R.teamOf[n] || R.settings.autoJoin === false) return;
@@ -997,6 +1019,7 @@ io.on('connection', sock => {
       if (R.status !== 'playing' && R.status !== 'paused' && !R.manual) rebalance(R).forEach(m => tellTeam(R, m));
     }
     else if (c === 'unkick') { R.kicked.delete(+d.num); }
+    else if (c === 'assignNow') { const k = assignNow(R); teacherPush(R); return reply({ ok: true, count: k }); }
     else if (c === 'start') { startGame(R); }
     else if (c === 'pause') { if (R.status === 'playing') { R.status = 'paused'; io.to('c:' + R.cls).emit('room', roomPub(R)); } }
     else if (c === 'resume') { if (R.status === 'paused') { R.status = 'playing'; io.to('c:' + R.cls).emit('room', roomPub(R)); } }
